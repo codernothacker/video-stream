@@ -1,0 +1,10 @@
+# Pipeline, rig scripts and reports (versions this repo was tested with on Python 3.11)
+ultralytics==8.4.237      # YOLO11n; pulls in torch and opencv
+supervision==0.33.3       # line and polygon zones
+trackers==2.7.1           # ByteTrack
+av==18.1.1                # PyAV: RTSP demux + decode
+psutil==7.2.2
+prometheus_client==0.26.0
+matplotlib==3.11.2
+numpy==2.4.6
+# GPU runs on Modal (gpu/*.py) also need: pip install modal

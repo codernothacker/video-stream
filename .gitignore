@@ -1,0 +1,21 @@
+# video and runtime state: large or machine-specific
+rig/footage/
+rig/.rig/
+runs/
+.venv/
+__pycache__/
+*.pt
+*.onnx
+*.engine
+# TLS material MediaMTX may auto-generate
+*.key
+*.crt
+
+# reading material cloned locally, not part of this project
+digital_video_introduction/
+
+# personal: application code + email
+APPLICATION.md
+jd.txt
+setup_m1.txt
+.DS_Store

@@ -1,0 +1,26 @@
+# MediaMTX config for the replay rig: it plays the part of the building's NVR.
+# Cameras (ffmpeg loops) publish into it; your pipeline reads from it.
+
+logLevel: info            # set to debug to watch DESCRIBE / SETUP / PLAY go by
+
+# How long the server waits on a silent connection before dropping it.
+readTimeout: 10s
+writeTimeout: 10s
+
+# RTSP only; everything else is off.
+rtsp: true
+rtspAddress: :8554
+rtspTransports: [udp, tcp]   # readers choose UDP or TCP; the rig publishes over TCP
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+
+# Control API (rig.py status uses it) and Prometheus metrics (you'll scrape this in M6).
+api: true
+apiAddress: 127.0.0.1:9997
+metrics: true
+metricsAddress: 127.0.0.1:9998
+
+paths:
+  all_others:
