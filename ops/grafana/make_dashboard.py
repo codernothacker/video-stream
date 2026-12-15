@@ -144,6 +144,21 @@ add("timeseries", "GPU", 0, 42, 24, 7,
     overrides=[{"matcher": {"id": "byFrameRefID", "options": "B"},
                 "properties": [{"id": "unit", "value": "decmbytes"}, {"id": "custom.axisPlacement", "value": "right"}]}])
 
+# ---------------------------------------------------------------- cross-camera (M7), when --floor-calib is on
+row("People, counted once across cameras (M7)", 49)
+add("timeseries", "Unique visitors per minute vs the per-camera sum", 0, 50, 12, 8,
+    [q('vs_unique_visitors_last_minute', "unique visitors (de-duplicated)", "A"),
+     q('vs_camera_tracks_last_minute', "sum of per-camera tracks (what each camera alone reports)", "B")], "short",
+    desc="Written for each minute once it is final: after the matcher's watermark (lateness + track end + transit "
+         "window). The gap between the lines is people seen by more than one camera.",
+    defaults={"custom": {"lineWidth": 2, "drawStyle": "line", "lineInterpolation": "stepAfter"}})
+add("timeseries", "Matcher: joins per minute and lag", 12, 50, 12, 8,
+    [q('sum by (kind) (increase(vs_crosscam_merges_total[1m]))', "joins: {{kind}}", "A"),
+     q('vs_matcher_lag_seconds', "lag (s): wall clock - last matched step", "B"),
+     q('rate(vs_matcher_late_points_total[1m])', "late points/s (arrived after their step)", "C")], "short",
+    overrides=[{"matcher": {"id": "byFrameRefID", "options": "B"},
+                "properties": [{"id": "unit", "value": "s"}, {"id": "custom.axisPlacement", "value": "right"}]}])
+
 dashboard = {
     "uid": "frame-funnel", "title": "video-stream: frame funnel", "tags": ["video-stream"],
     "timezone": "browser", "schemaVersion": 39, "version": 1, "refresh": "5s",

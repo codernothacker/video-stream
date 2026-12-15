@@ -88,6 +88,8 @@ So the project is built around **reproducing their exact problem** (pipeline fal
 
 **Done when:** you can report reprojection error per camera (in cm) and show the heatmap on the floor plan.
 
+📗 Done together with M7: [docs/M3_M7_cross_camera.md](docs/M3_M7_cross_camera.md) (Step 1).
+
 ---
 
 ## Phase 4: Make the GPU do the work → **M4: profile, then fix**
@@ -171,6 +173,8 @@ Start this alongside M2. It's listed here so it gets its own milestone.
 - [ ] Decide what's real-time and what's batched: local tracking runs live; ReID matching runs in micro-batches; the global ID is final only after the gap window closes.
 
 **Done when:** you have a table on WILDTRACK, MMPTrack or AI City data: *sum of per-camera counts* vs *your de-duplicated count* vs *ground truth*, plus IDF1/HOTA if you can compute it.
+
+📗 Guide and results: [docs/M3_M7_cross_camera.md](docs/M3_M7_cross_camera.md), [results/m7-wildtrack/](results/m7-wildtrack/RESULTS.md).
 
 ---
 

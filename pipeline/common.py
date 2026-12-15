@@ -43,6 +43,21 @@ def worker_cmd(a, wid: int, cams: list[int]) -> list[str]:
         cmd += ["--via-proxy"]
     if a.metrics_port:
         cmd += ["--metrics-port", str(a.metrics_port + wid)]
+    if getattr(a, "floor_calib", None):
+        cmd += ["--floor-calib", a.floor_calib, "--matcher-port", str(a.matcher_port)]
+        if a.reid:
+            cmd += ["--reid"]
+    return cmd
+
+
+def matcher_cmd(a, wid: int) -> list[str]:
+    """The cross-camera matcher, run by the supervisor as one more worker (same restart and hang rules)."""
+    cmd = [sys.executable, "-m", "pipeline.matcher", "--run-dir", a.run_dir, "--floor-calib", a.floor_calib,
+           "--port", str(a.matcher_port), "--heartbeat", f"{a.run_dir}/heartbeat_w{wid}", "--duration", str(a.duration)]
+    if a.metrics_port:
+        cmd += ["--metrics-port", str(a.metrics_port + wid)]
+    if getattr(a, "topology", None):
+        cmd += ["--topology", a.topology]
     return cmd
 
 

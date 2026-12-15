@@ -63,6 +63,31 @@ Python objects), the next A/B rides along on the next L4 run, and the supervisor
 grows 1.5 GB, so memory can't take the box down on day 3. A true 72 h run (~$125 of L4 time) waits for that fix.
 Details: [WHAT_BROKE.md, Part 5](WHAT_BROKE.md) and [docs/M6_M9_reliability.md](docs/M6_M9_reliability.md).
 
+## Counting each person once across cameras (M3 + M7)
+
+A person in a mall corridor is on several cameras at once, so adding up per-camera counts over-counts. On WILDTRACK
+(7 overlapping cameras, 298 people in the scored area over 200 s, each person on **4.3 cameras** at a time), every
+camera's people are placed on one floor plan in metres (7–12 cm median error with accurate boxes), and a matcher gives
+each person one global ID:
+
+| what goes in | sum of per-camera counts | counted once | real people | IDF1 |
+|---|---:|---:|---:|---:|
+| accurate boxes, our tracker, first design (join whole tracks) | 1,725 | 488 | 298 | 0.60 |
+| accurate boxes, our tracker, **fuse then track** | 1,725 | **272** (−9%) | 298 | **0.94** |
+| **YOLO11n 640 + our tracker (the real pipeline)**, fuse then track | 1,067 | **347** (+16%) | 298 | 0.65 |
+
+- The first design trusted per-camera track IDs and failed: at WILDTRACK's 2 fps, **51% of tracks switch between people**.
+  The one in use clusters all cameras' floor points every 0.5 s and tracks the clusters, with track IDs only as hints.
+- With the real detector, the remaining error is far-away feet (5 px can be a metre of floor) and broken tracks at 2 fps,
+  measured step by step in the guide. Gaps between cameras are handled by topology + transit time + ReID on 3 crops per
+  track; off-the-shelf ReID turned out to be only a tie-breaker on this footage (also measured).
+- Live, workers send floor points over local UDP to one supervised matcher process. On real RTSP video of the 7 cameras,
+  its per-minute counts are within 5% of the offline run; **28 cameras cost about 12% of one CPU core**.
+
+![sum of per-camera counts vs counted once vs ground truth](results/m7-wildtrack/counts.png)
+
+Details: [docs/M3_M7_cross_camera.md](docs/M3_M7_cross_camera.md), [results/m7-wildtrack/RESULTS.md](results/m7-wildtrack/RESULTS.md), [WHAT_BROKE.md, Part 6](WHAT_BROKE.md).
+
 ## Earlier results on an Apple M4 laptop
 
 ![load-test summary](results/summary.png)
@@ -102,6 +127,13 @@ brew install prometheus grafana && ops/observability.sh start      # http://127.
 .venv/bin/python soak.py --label mac-12h --hours 12 --config sub2   # report: results/soak-mac-12h/SOAK.md
 MODAL_PROFILE=<your-profile> modal deploy gpu/soak.py && \
   MODAL_PROFILE=<your-profile> python3 gpu/launch_soak.py --hours 4 --label L4-4h   # 30 cams x 25 fps on an L4
+
+# cross-camera de-duplication on WILDTRACK (see docs/M3_M7_cross_camera.md; dataset into data/wildtrack/ first)
+.venv/bin/python -m eval.crosscam_eval floor && .venv/bin/python -m eval.crosscam_eval detect --imgsz 1280
+.venv/bin/python -m eval.crosscam_eval run                          # results/m7-wildtrack/
+.venv/bin/python -m eval.live_feed_test --copies 4                  # the live matcher process vs offline, 28 cameras
+.venv/bin/python -m pipeline.run --mode supervised --cams 7 --workers 2 --detect-fps 2 --imgsz 1280 \
+  --floor-calib data/wildtrack/site.json --duration 0 --run-dir runs/m7-live   # live, after eval/wildtrack_replay.sh publish
 ```
 
 ## What's where
@@ -116,6 +148,10 @@ MODAL_PROFILE=<your-profile> modal deploy gpu/soak.py && \
 | `pipeline/supervise.py` | Supervisor: restarts exited / hung / bloated workers with backoff; per-worker env for A/B tests |
 | `pipeline/metrics.py`, `sysmon.py`, `events.py` | Prometheus metrics per camera; GPU and per-process memory accounting; event log + heartbeat |
 | `pipeline/report.py` | 15-minute report from SQLite |
+| `pipeline/floor.py` | M3: pixels → floor metres per camera (from a calibration or 4+ clicked points), coverage and overlap graph |
+| `pipeline/crosscam.py` | M7: `FloorTracker` (fuse all cameras' floor points, then track; used live) and the first design it replaced; stitching, gaps by topology + ReID |
+| `pipeline/matcher.py`, `reid.py`, `osnet.py` | Live matcher process (workers → UDP → global IDs → `visitors` table + metrics); OSNet ReID on 3 crops per track |
+| `eval/` | WILDTRACK loader, the M3/M7 evaluation (three input levels, IDF1/MODA), live-matcher check, 7-camera RTSP replay |
 | `loadtest.py` | Steps through camera counts and decides "keeps up" or not |
 | `soak.py`, `scripts/soak_report.py` | Hours-long run with chaos; report judged against criteria fixed in advance |
 | `rig/chaos.py` | Seeded faults: camera down / flap, NVR restart, frozen / slow link (Toxiproxy), worker kill |

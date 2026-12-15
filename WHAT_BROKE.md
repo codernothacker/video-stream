@@ -5,6 +5,8 @@
 versions fell behind with the **GPU 7–23% busy**: the company's exact symptom. Part 3b has the steps.
 Part 5 keeps it running: a supervisor, a frame-funnel dashboard and scheduled chaos, then soaks of **12 h (Mac, 79 faults)**
 and **4 h (L4, full load, 27 faults)**. Both passed every criterion except memory, which is still open (findings 34–36).
+Part 6 counts each person once across cameras (WILDTRACK): the per-camera sum of 1,067 becomes 347 for 298 real people
+with the real pipeline, and 272 with accurate boxes (IDF1 0.94), after a first design that trusted per-camera IDs failed.
 
 **Setup (Parts 1–3):** one Apple M4 laptop (10 CPU cores, 16 GB RAM, Apple GPU via PyTorch MPS) playing both roles:
 - a **replay rig** of 30 IP cameras (1080p main stream at 4 Mbit/s plus a 360p sub stream, behind MediaMTX as the "NVR");
@@ -147,10 +149,48 @@ Built after finding 23: a supervisor that restarts exited, hung and bloated work
     *Fix:* a fault whose camera returned less than 30 s before the end is shown as "run ended first" and not judged.
 39. **A small unbounded list, found while hunting finding 34:** `run_batched` appended every batch size to a list that was never read (~1–2 MB/h). Removed; too small to explain the growth.
 
+## Part 6: counting each person once across cameras (M3 + M7, on WILDTRACK)
+
+Scored area of WILDTRACK, 200 s:
+
+| | sum of per-camera counts | de-duplicated | ground truth | IDF1 |
+|---|---:|---:|---:|---:|
+| annotated boxes, our tracker, v1 (join whole tracks) | 1,725 | 488 | 298 | 0.60 |
+| annotated boxes, our tracker, **v2 (fuse, then track)** | 1,725 | **272** | 298 | **0.94** |
+| YOLO11n 640, our tracker, v2 (the real pipeline) | 1,067 | **347** | 298 | 0.65 |
+
+40. **The rig could not test this at all.** It replays unrelated clips, so nobody ever appears on two cameras.
+    *Fix:* WILDTRACK (7 overlapping cameras, person IDs shared across cameras, joint calibration), with annotated boxes as an extra input level so the matcher can be judged apart from the detector and tracker.
+41. **OpenCV 5 can't read WILDTRACK's calibration files** (`FileStorage` fails an internal assertion on these OpenCV 3-era XML files).
+    *Fix:* plain XML parsing. Then the check: the feet of annotated boxes land 7–12 cm (median) from the annotated floor positions, so calibration and units (the dataset is in cm) are right.
+42. **The 6.8 GB download stalled silently for 15 minutes.** curl's `--retry` covers failures, not a connection that stays open and sends nothing.
+    *Fix:* `--speed-limit/--speed-time` to abort stalls, then a queue of 16 MB byte-range chunks over 8 connections (a fixed 4-way split was held up by its two slowest connections).
+43. **The zip stores offsets past 4 GB wrongly** (made by macOS's archiver without zip64 records), so reading single files out of it by byte range failed until each local header was checked.
+    *Why bother:* annotations and calibration (a few MB) came first, so everything except the detector was built and tested before the images arrived.
+44. **"Coverage" said cameras 100 m apart overlap.** Floor far beyond the site projects just above every camera's horizon, inside the image.
+    *Fix:* a floor cell also needs ≥ 7 px per metre. The first threshold (25 px/m) was too strict: it dropped a real overlap (cameras 2 and 4 share 1,092 person-frames). 7 px/m is where the farthest 1% of annotated people stand.
+45. **Joining whole per-camera tracks (v1) counted 532 people for 313.** With annotated IDs it was fine (284, IDF1 0.97); with our ByteTrack it fell apart. Two causes, measured:
+    - at 2 fps, a person is broken into pieces of median length 3 frames, too short to collect matching votes. Pooling votes per group and stitching pieces back together helped, but not enough;
+    - **51% of tracks switch from one person to another at some point** (20% of all points sit on the wrong person). One switched track welds two people into one group, and the "can't be the same person" rules then keep both people's other views out. A 2 s lost-track buffer cut the pieces but made switches worse (59%).
+    *Fix:* v2 treats per-camera IDs as hints. Every 0.5 s it clusters all cameras' floor points into people (one point per camera, everyone within 1 m), then tracks the clusters on the floor. First result (whole area, 1 m gate): 302 for 313, IDF1 0.93, MODA 0.97, 2–7 ms per step for 7 cameras.
+46. **A count can be right for the wrong reasons.** Tuning the gap-matching gate, the tightest gate gave exactly the right count (191 for 191) and a *worse* IDF1: wrong joins and missed joins cancelled out.
+    *Rule since:* tune and judge on identity (IDF1), and report counts next to it.
+47. **Blind spots were being scored as matching errors.** In the gap test one camera sees only 39% of its strip; people standing in the rest were "missed" by the matcher.
+    *Fix:* ground truth counts a person only where the strip's camera could see them. Coverage is a separate, real problem (camera placement), not the matcher's.
+48. **With YOLO, 28.5% of detections inside the counted area matched no annotated person.** Drawn on a frame, they were people standing just *outside* the annotated grid, seen by a camera with about a metre of floor error at that distance, so they projected inside. Unlabelled on purpose, scored as phantoms.
+    *Fix:* score ground truth and predictions alike in the area shrunk by 1 m; the matcher still sees everything.
+49. **My guess about the large floor errors was wrong.** I expected occlusion (box ends at the knees). Measured: boxes with > 1 m error end ~5 px from the annotated bottom. The cause is distance: below 10 px per metre (17% of views), a few pixels are metres of floor, p90 error ~3 m. `FloorMap.sigma()` now gives each point its own uncertainty from the camera geometry. Weighting views by it did not beat the plain average on WILDTRACK, so it is off by default and reported as such.
+50. **YOLO at 1280 counted worse than at 640 (+59% vs +16%),** although it found more people per camera. The extra people are the small, far ones: exactly the views with the largest floor error, which fail to merge with their nearer views and break floor tracks.
+51. **Off-the-shelf ReID barely moved gap matching** (IDF1 0.807 → 0.806 with annotated boxes). Measured why: same-person distances across cameras (median 0.38) overlap different-person ones (median 0.58); the nearest other-camera track is the right person 60% of the time. Place and time already narrow each gap to a few candidates, and ReID only changes ~10 joins. Next: fine-tune on site footage, using overlap tracks as free same-person pairs.
+52. **Two leaks in a matcher meant to run for days, caught in review before any long run:** global ID numbers were assigned as "number of tracks + 1", so after forgetting old tracks a new person could reuse an old ID; and appearance embeddings waiting for a track that never reached the floor were kept forever.
+    *Fix:* a counter for IDs; held embeddings expire with the rest. Checked: 100 minutes of data through the matcher, Python heap flat at 1.5–1.7 MB.
+
 ## What I'd do next
 
 - **Explain and fix the L4 memory growth (finding 35):** the instrumentation and the next A/B are ready to ride along on the next L4 run.
 - **DeepStream version of G:** one process, NVDEC frames stay on the GPU (nvstreammux → nvinfer TensorRT → nvtracker), to remove the per-worker CUDA contexts and the GPU→CPU→GPU copies. Then compare it with G on the same L4.
 - **Faster mass reconnects (finding 37):** retry as soon as the NVR answers again, instead of waiting out the backoff.
 - **Accuracy against ground truth** (main-640 vs main-1280 vs sub-640) before choosing what to deploy.
-- **A true 72-hour run** (~$125 of L4 time at full load) once memory is flat, and cross-camera de-duplication (M7).
+- **A true 72-hour run** (~$125 of L4 time at full load) once memory is flat.
+- **Close the M7 gap at the detector level** (+16% now): run the WILDTRACK replay at 5 fps from the original videos, try a larger detector for far people, and tune the matcher per site from a short labelled sample.
+- **M7 on indoor footage:** MMPTrack (retail/lobby/office, by request), and a real building's clicked-point calibration; check the matcher's per-camera residuals to catch a camera that was knocked out of position.

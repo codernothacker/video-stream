@@ -1,0 +1,586 @@
+{
+ "meta": {
+  "zones": {
+   "1": [
+    -3.0,
+    9.0,
+    9.0,
+    15.0
+   ],
+   "2": [
+    -3.0,
+    9.0,
+    18.0,
+    24.0
+   ],
+   "3": [
+    -3.0,
+    9.0,
+    -9.0,
+    -3.0
+   ],
+   "6": [
+    -3.0,
+    9.0,
+    0.0,
+    6.0
+   ]
+  },
+  "topology": {
+   "3": [
+    6
+   ],
+   "6": [
+    1,
+    3
+   ],
+   "1": [
+    2,
+    6
+   ],
+   "2": [
+    1
+   ]
+  },
+  "zone_coverage": {
+   "3": 1.0,
+   "1": 1.0,
+   "6": 0.9505208333333334,
+   "2": 0.3932291666666667
+  },
+  "overlaps": {
+   "1": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "2": [
+    1,
+    3,
+    4,
+    5,
+    6,
+    7
+   ],
+   "3": [
+    1,
+    2,
+    4,
+    5,
+    6,
+    7
+   ],
+   "4": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7
+   ],
+   "5": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7
+   ],
+   "6": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7
+   ],
+   "7": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ]
+  },
+  "reid_ms_per_crop": 9.348724473907868,
+  "reid_crops": 4982,
+  "args": {
+   "cmd": "run",
+   "imgsz": [
+    640,
+    1280
+   ],
+   "strip": 6.0,
+   "gap": 3.0,
+   "max_transit": 12.0,
+   "gate": null,
+   "pred_err": 2.0,
+   "reid_max": 0.5,
+   "votes": 2,
+   "settings": [
+    "overlap-v1",
+    "overlap",
+    "gaps-spatial",
+    "gaps-reid"
+   ],
+   "levels": [
+    "oracle",
+    "gtbox"
+   ]
+  }
+ },
+ "rows": [
+  {
+   "level": "oracle",
+   "setting": "overlap-v1",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1319,
+   "dedup": 270,
+   "idf1": 0.9690708661417323,
+   "moda": 0.9756310922269432,
+   "merges": {
+    "overlap": 1157,
+    "stitch": 56,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 117,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 2.0182728124200366,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 589,
+    "dedup": 125,
+    "idf1": 0.9720323182100684
+   },
+   "merge_delay_p50": 0.5
+  },
+  {
+   "level": "oracle",
+   "setting": "overlap",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1319,
+   "dedup": 268,
+   "idf1": 0.9515601409159536,
+   "moda": 0.9865033741564608,
+   "merges": {
+    "overlap": 0,
+    "stitch": 29,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 3,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 3.3303039576276205,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 589,
+    "dedup": 121,
+    "idf1": 0.966038671294001
+   },
+   "merge_delay_p50": null
+  },
+  {
+   "level": "oracle",
+   "setting": "gaps-spatial",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 436,
+   "dedup": 261,
+   "idf1": 0.872834067547724,
+   "moda": 0.9362923282953893,
+   "merges": {
+    "overlap": 0,
+    "stitch": 34,
+    "gap": 21
+   },
+   "refused": {
+    "same_camera": 3,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 1.1112618751940317,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 183,
+    "dedup": 114,
+    "idf1": 0.9233624048988681
+   },
+   "merge_delay_p50": 5.0
+  },
+  {
+   "level": "oracle",
+   "setting": "gaps-reid",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 436,
+   "dedup": 268,
+   "idf1": 0.8707656158214215,
+   "moda": 0.936101013965946,
+   "merges": {
+    "overlap": 0,
+    "stitch": 35,
+    "gap": 12
+   },
+   "refused": {
+    "same_camera": 2,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 2.691566457506269,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 183,
+    "dedup": 116,
+    "idf1": 0.9229912785303396
+   },
+   "merge_delay_p50": 4.75
+  },
+  {
+   "level": "gtbox",
+   "setting": "overlap-v1",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1725,
+   "dedup": 488,
+   "idf1": 0.5945003078185922,
+   "moda": 0.1769557610597351,
+   "merges": {
+    "overlap": 1575,
+    "stitch": 655,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 12688,
+    "apart": 291
+   },
+   "matcher_ms_per_step": 7.123487605131231,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 752,
+    "dedup": 205,
+    "idf1": 0.6510667584308327
+   },
+   "merge_delay_p50": 0.5
+  },
+  {
+   "level": "gtbox",
+   "setting": "overlap",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1725,
+   "dedup": 272,
+   "idf1": 0.9388787055179825,
+   "moda": 0.9711322169457636,
+   "merges": {
+    "overlap": 0,
+    "stitch": 25,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 2,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 6.004360000079032,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 752,
+    "dedup": 123,
+    "idf1": 0.9588462016660451
+   },
+   "merge_delay_p50": null
+  },
+  {
+   "level": "gtbox",
+   "setting": "gaps-spatial",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 421,
+   "dedup": 252,
+   "idf1": 0.8073660252431202,
+   "moda": 0.8423569925387412,
+   "merges": {
+    "overlap": 0,
+    "stitch": 56,
+    "gap": 31
+   },
+   "refused": {
+    "same_camera": 7,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 2.046918749983888,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 179,
+    "dedup": 113,
+    "idf1": 0.8780204910110188
+   },
+   "merge_delay_p50": 7.0
+  },
+  {
+   "level": "gtbox",
+   "setting": "gaps-reid",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 421,
+   "dedup": 260,
+   "idf1": 0.8060010346611485,
+   "moda": 0.8421656782092979,
+   "merges": {
+    "overlap": 0,
+    "stitch": 56,
+    "gap": 21
+   },
+   "refused": {
+    "same_camera": 7,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 0.9389349998673424,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 179,
+    "dedup": 116,
+    "idf1": 0.8789636504253674
+   },
+   "merge_delay_p50": 7.0
+  },
+  {
+   "level": "yolo640",
+   "setting": "overlap-v1",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1067,
+   "dedup": 350,
+   "idf1": 0.5304427480916031,
+   "moda": -0.07335666083479131,
+   "merges": {
+    "overlap": 743,
+    "stitch": 262,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 5094,
+    "apart": 414
+   },
+   "matcher_ms_per_step": 1.5701678124605678,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 490,
+    "dedup": 158,
+    "idf1": 0.5718672493208928
+   },
+   "merge_delay_p50": 0.5
+  },
+  {
+   "level": "yolo640",
+   "setting": "overlap",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1067,
+   "dedup": 347,
+   "idf1": 0.6495072614107884,
+   "moda": 0.44038990252436894,
+   "merges": {
+    "overlap": 0,
+    "stitch": 125,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 9,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 3.470384792308323,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 490,
+    "dedup": 160,
+    "idf1": 0.7269954245043213
+   },
+   "merge_delay_p50": null
+  },
+  {
+   "level": "yolo640",
+   "setting": "gaps-spatial",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 262,
+   "dedup": 192,
+   "idf1": 0.4430493273542601,
+   "moda": 0.3149033862636311,
+   "merges": {
+    "overlap": 0,
+    "stitch": 50,
+    "gap": 28
+   },
+   "refused": {
+    "same_camera": 3,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 0.37217948003672063,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 100,
+    "dedup": 79,
+    "idf1": 0.4526209677419355
+   },
+   "merge_delay_p50": 5.0
+  },
+  {
+   "level": "yolo640",
+   "setting": "gaps-reid",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 262,
+   "dedup": 197,
+   "idf1": 0.4444444444444444,
+   "moda": 0.3149033862636311,
+   "merges": {
+    "overlap": 0,
+    "stitch": 50,
+    "gap": 21
+   },
+   "refused": {
+    "same_camera": 3,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 0.39302218734519556,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 100,
+    "dedup": 80,
+    "idf1": 0.45436207766011094
+   },
+   "merge_delay_p50": 4.5
+  },
+  {
+   "level": "yolo1280",
+   "setting": "overlap-v1",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1498,
+   "dedup": 383,
+   "idf1": 0.4396394518834992,
+   "moda": -0.30704823794051483,
+   "merges": {
+    "overlap": 1207,
+    "stitch": 464,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 8330,
+    "apart": 568
+   },
+   "matcher_ms_per_step": 3.3153670822503045,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 696,
+    "dedup": 186,
+    "idf1": 0.4458433253397282
+   },
+   "merge_delay_p50": 0.5
+  },
+  {
+   "level": "yolo1280",
+   "setting": "overlap",
+   "gt": 298,
+   "gt_per_cam_sum": 1513,
+   "per_cam_sum": 1498,
+   "dedup": 475,
+   "idf1": 0.6932455075980817,
+   "moda": 0.3450387403149213,
+   "merges": {
+    "overlap": 0,
+    "stitch": 233,
+    "gap": 0
+   },
+   "refused": {
+    "same_camera": 27,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 7.213465730019379,
+   "late": {
+    "gt": 139,
+    "gt_per_cam_sum": 694,
+    "per_cam_sum": 696,
+    "dedup": 241,
+    "idf1": 0.7504476275738585
+   },
+   "merge_delay_p50": null
+  },
+  {
+   "level": "yolo1280",
+   "setting": "gaps-spatial",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 413,
+   "dedup": 251,
+   "idf1": 0.5071965628356606,
+   "moda": 0.3319303615840826,
+   "merges": {
+    "overlap": 0,
+    "stitch": 99,
+    "gap": 54
+   },
+   "refused": {
+    "same_camera": 7,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 0.9545579174300656,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 181,
+    "dedup": 117,
+    "idf1": 0.48519218651543794
+   },
+   "merge_delay_p50": 4.0
+  },
+  {
+   "level": "yolo1280",
+   "setting": "gaps-reid",
+   "gt": 279,
+   "gt_per_cam_sum": 479,
+   "per_cam_sum": 413,
+   "dedup": 261,
+   "idf1": 0.5075204125483455,
+   "moda": 0.3315477329251961,
+   "merges": {
+    "overlap": 0,
+    "stitch": 99,
+    "gap": 39
+   },
+   "refused": {
+    "same_camera": 7,
+    "apart": 0
+   },
+   "matcher_ms_per_step": 0.9592052074731328,
+   "late": {
+    "gt": 126,
+    "gt_per_cam_sum": 201,
+    "per_cam_sum": 181,
+    "dedup": 121,
+    "idf1": 0.48445378151260504
+   },
+   "merge_delay_p50": 4.0
+  }
+ ]
+}

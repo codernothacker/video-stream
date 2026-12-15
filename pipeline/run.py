@@ -198,6 +198,15 @@ def run_batched(a):
     heartbeat = Heartbeat(run_dir / f"heartbeat{suffix or '_main'}")
     writer = StatsWriter(run_dir / f"stats{suffix}.jsonl", stats, {"mode": "batched", "pid": os.getpid()}).start()
     memlog = start_memory_log(run_dir / f"mem{suffix}.jsonl", extra={"worker": worker})
+    pub = None
+    if a.floor_calib:                            # M7: send floor points to the cross-camera matcher
+        from .floor import FloorMap
+        from .matcher import FloorPublisher
+        reid = None
+        if a.reid:
+            from .reid import ReID
+            reid = ReID()
+        pub = FloorPublisher(FloorMap.load(Path(a.floor_calib)), worker, port=a.matcher_port, reid=reid)
     deadline = deadline_for(a.duration)
     while not stop.is_set() and time.time() < deadline:
         heartbeat.beat()                         # from this loop, so a hang here is visible to the supervisor
@@ -209,7 +218,9 @@ def run_batched(a):
         t = time.time()
         dets = det([f.img for f in batch])       # one call for every camera that has a new frame
         for fr, d in zip(batch, dets):
-            ana[fr.cam].update(d, (fr.img.shape[1], fr.img.shape[0]), fr.pts_s)
+            tracks = ana[fr.cam].update(d, (fr.img.shape[1], fr.img.shape[0]), fr.pts_s)
+            if pub is not None:
+                pub.publish(fr.cam, tracks, fr.img, fr.wall)
         share = (time.time() - t) / len(batch)
         for fr in batch:
             stats[fr.cam].infer_s += share
@@ -253,6 +264,11 @@ def main():
                     help="(supervised) restart a worker whose RSS grew this much since it warmed up; 0 = off")
     ap.add_argument("--worker-env", action="append", default=[], metavar="WORKERS:VAR=VAL",
                     help="(supervised) extra environment for some workers, e.g. 1,3,5:MALLOC_ARENA_MAX=2 (A/B tests)")
+    ap.add_argument("--floor-calib", help="site floor map JSON: enables cross-camera de-duplication (M7); "
+                                          "workers send floor points to a matcher process the supervisor runs")
+    ap.add_argument("--matcher-port", type=int, default=9150, help="UDP port of the matcher (localhost)")
+    ap.add_argument("--reid", action="store_true", help="also send one appearance embedding per ended track (gap matching)")
+    ap.add_argument("--topology", help="(supervised) JSON {cam: [cams reachable out of view]} for gap matching")
     a = ap.parse_args()
     if a.mode == "supervised":
         from .supervise import run_supervised

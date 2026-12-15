@@ -16,18 +16,25 @@ DEFAULT_LINE = [[0.05, 0.60], [0.95, 0.60]]                          # a horizon
 DEFAULT_ZONE = [[0.30, 0.35], [0.70, 0.35], [0.70, 0.95], [0.30, 0.95]]  # a "queue area" box
 
 
+def make_tracker(fps: float, lost_s: float = 1.0, min_iou: float = 0.1) -> ByteTrackTracker:
+    """The one tracker configuration, shared by the live pipeline and the offline evaluations (eval/).
+
+    ByteTrack predicts motion between frames. We pass each frame's real timestamp (see update), so
+    dropped or sampled frames don't confuse it; frame_rate is only the starting assumption.
+    Thresholds: the detector passes boxes down to 0.1 confidence. ByteTrack matches the confident ones
+    (>= 0.5) first, then uses the weak ones only to keep existing tracks alive through occlusion (the core
+    idea of the ByteTrack paper). New tracks need >= 0.5: the library default of 0.7 rejected most real people
+    in our footage (median detection confidence there was 0.61).
+    """
+    return ByteTrackTracker(frame_rate=float(fps), track_activation_threshold=0.5, high_conf_det_threshold=0.5,
+                            lost_track_buffer=round(lost_s * 30), minimum_iou_threshold=min_iou)
+
+
 class CameraAnalytics:
     def __init__(self, cam: int, fps: float, line=None, zone=None):
         self.cam, self.fps = cam, fps
         self.line_cfg, self.zone_cfg = line or DEFAULT_LINE, zone or DEFAULT_ZONE
-        # ByteTrack predicts motion between frames. We pass each frame's real timestamp (see update), so
-        # dropped or sampled frames don't confuse it; frame_rate is only the starting assumption.
-        # Thresholds: the detector passes boxes down to 0.1 confidence. ByteTrack matches the confident ones
-        # (>= 0.5) first, then uses the weak ones only to keep existing tracks alive through occlusion (the core
-        # idea of the ByteTrack paper). New tracks need >= 0.5: the library default of 0.7 rejected most real people
-        # in our footage (median detection confidence there was 0.61).
-        self.tracker = ByteTrackTracker(frame_rate=float(fps), track_activation_threshold=0.5,
-                                        high_conf_det_threshold=0.5)
+        self.tracker = make_tracker(fps)
         # A crossing counts only after the feet stay on the new side for a few frames; with 1 frame, one person
         # jittering on the line was counted 15 times in a minute.
         self.cross_frames = max(2, round(fps / 8))

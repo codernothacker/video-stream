@@ -17,6 +17,9 @@ Exports on :--supervisor-port: vs_worker_up, vs_worker_restarts_total{reason}, v
 vs_worker_degraded, vs_gpu_busy_pct, vs_gpu_mem_used_mb, vs_supervisor_start_timestamp.
 Writes events to <run-dir>/events.jsonl and PIDs to <run-dir>/pids/ (chaos uses them to kill workers).
 
+With --floor-calib it also runs the cross-camera matcher (pipeline/matcher.py) as one more "worker", with the
+same restart, hang and memory rules; its heartbeat comes from its receive loop.
+
 --worker-env 1,3,5:MALLOC_ARENA_MAX=2 runs some workers with extra environment variables, so two settings
 can be compared side by side under the exact same load and faults (the L4 memory A/B test).
 """
@@ -36,7 +39,7 @@ from prometheus_client.core import REGISTRY, CounterMetricFamily, GaugeMetricFam
 
 from . import store
 from .events import log_event
-from .common import install_stop, parse_cams, split_groups, worker_cmd
+from .common import install_stop, matcher_cmd, parse_cams, split_groups, worker_cmd
 from .sysmon import gpu_mem_used_mb, gpu_util_pct
 
 BACKOFF_MIN, BACKOFF_MAX, HEALTHY_RESET_S = 2.0, 60.0, 300.0
@@ -163,6 +166,8 @@ def run_supervised(a):
     groups = split_groups(parse_cams(a.cams), a.workers)
     envs = parse_worker_env(getattr(a, "worker_env", []))
     workers = [Worker(wid, g, worker_cmd(a, wid, g), run_dir, envs.get(wid)) for wid, g in enumerate(groups)]
+    if getattr(a, "floor_calib", None):          # M7: one cross-camera matcher, supervised like a worker
+        workers.append(Worker(len(groups), [], matcher_cmd(a, len(groups)), run_dir))
     started = time.time()
     collector = SupervisorCollector(workers, started)
     REGISTRY.register(collector)

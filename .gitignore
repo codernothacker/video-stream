@@ -19,3 +19,5 @@ APPLICATION.md
 jd.txt
 setup_m1.txt
 .DS_Store
+data/
+*.pth

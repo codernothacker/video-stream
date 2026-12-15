@@ -15,9 +15,16 @@ CREATE TABLE IF NOT EXISTS counts (
   cam INTEGER NOT NULL,
   line_in INTEGER, line_out INTEGER,
   occ_avg REAL, occ_max INTEGER,
-  tracks INTEGER,            -- distinct track IDs seen this minute (per camera; no cross-camera de-dup yet: M7)
+  tracks INTEGER,            -- distinct track IDs seen this minute, per camera (a person on 3 cameras counts 3 times)
   frames INTEGER,            -- frames analysed this minute (tells you how much to trust the row)
   PRIMARY KEY (ts, cam)
+);
+CREATE TABLE IF NOT EXISTS visitors (
+  ts INTEGER PRIMARY KEY,    -- start of the minute; written by the cross-camera matcher (pipeline/matcher.py)
+  unique_visitors INTEGER,   -- people seen this minute, each counted once across all cameras
+  camera_tracks INTEGER,     -- the same minute summed over cameras, without de-duplication
+  merges_overlap INTEGER,    -- running totals of joins, for the dashboard
+  merges_gap INTEGER
 );
 """
 
@@ -55,6 +62,13 @@ def write_row(con: sqlite3.Connection, row: dict):
           occ_max  = MAX(occ_max, excluded.occ_max),
           tracks   = tracks + excluded.tracks,
           frames   = frames + excluded.frames""", row)
+    con.commit()
+
+
+def write_visitors(con: sqlite3.Connection, row: dict):
+    """One closed minute from the matcher. Written once the minute is past the matcher's watermark, so it is
+    final; a matcher restart can only re-write the same minute, hence REPLACE (unlike per-camera counts)."""
+    con.execute("INSERT OR REPLACE INTO visitors VALUES (:ts,:unique_visitors,:camera_tracks,:merges_overlap,:merges_gap)", row)
     con.commit()
 
 
